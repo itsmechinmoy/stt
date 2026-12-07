@@ -15,9 +15,9 @@ Requirements:
     pip install pydub
 
 Usage:
-    python speech_to_text.py --file recording.wav
-    python speech_to_text.py --mic
-    python speech_to_text.py --file recording.mp3 --output transcript.txt
+    python main.py --file recording.wav
+    python main.py --mic
+    python main.py --file recording.mp3 --output transcript.txt
 """
 
 import argparse
@@ -42,15 +42,19 @@ def transcribe_audio_file(file_path: str, engine: str = "google") -> str:
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"Audio file not found: {file_path}")
 
-    file_path = _ensure_compatible_format(file_path)
-
-    recognizer = sr.Recognizer()
-    with sr.AudioFile(file_path) as source:
-        # Adjust for background noise in the first portion of the audio
-        recognizer.adjust_for_ambient_noise(source, duration=0.5)
-        audio_data = recognizer.record(source)
-
-    return _recognize(recognizer, audio_data, engine)
+    converted_path = None
+    try:
+        actual_path, converted_path = _ensure_compatible_format(file_path)
+        recognizer = sr.Recognizer()
+        with sr.AudioFile(actual_path) as source:
+            audio_data = recognizer.record(source)
+        return _recognize(recognizer, audio_data, engine)
+    finally:
+        if converted_path and os.path.exists(converted_path):
+            try:
+                os.remove(converted_path)
+            except OSError:
+                pass
 
 
 def transcribe_from_microphone(duration: int = None, engine: str = "google") -> str:
@@ -70,7 +74,7 @@ def transcribe_from_microphone(duration: int = None, engine: str = "google") -> 
         print("Adjusting for ambient noise... please wait.")
         recognizer.adjust_for_ambient_noise(source, duration=1)
         print("Listening... speak now.")
-        audio_data = recognizer.listen(source, timeout=duration)
+        audio_data = recognizer.listen(source, timeout=10, phrase_time_limit=duration)
         print("Processing...")
 
     return _recognize(recognizer, audio_data, engine)
@@ -92,14 +96,15 @@ def _recognize(recognizer: sr.Recognizer, audio_data: sr.AudioData, engine: str)
         return f"[Speech recognition service error: {e}]"
 
 
-def _ensure_compatible_format(file_path: str) -> str:
+def _ensure_compatible_format(file_path: str):
     """
     SpeechRecognition's AudioFile only natively supports WAV, AIFF, and FLAC.
     If another format (e.g. mp3, m4a) is given, convert it to WAV using pydub.
+    Returns (path_to_use, temp_converted_path_or_none).
     """
     ext = os.path.splitext(file_path)[1].lower()
     if ext in (".wav", ".aiff", ".aif", ".flac"):
-        return file_path
+        return file_path, None
 
     try:
         from pydub import AudioSegment
@@ -110,10 +115,15 @@ def _ensure_compatible_format(file_path: str) -> str:
         )
 
     print(f"Converting {ext} file to WAV for processing...")
-    audio = AudioSegment.from_file(file_path)
+    try:
+        audio = AudioSegment.from_file(file_path)
+    except FileNotFoundError as exc:
+        raise RuntimeError(
+            f"ffmpeg is required to convert '{ext}' files, but it was not found on PATH."
+        ) from exc
     converted_path = os.path.splitext(file_path)[0] + "_converted.wav"
     audio.export(converted_path, format="wav")
-    return converted_path
+    return converted_path, converted_path
 
 
 def main():

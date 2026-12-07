@@ -17,9 +17,13 @@ A simple Python command-line tool that converts audio recordings into text using
 ## Installation
 
 ```bash
-pip install SpeechRecognition
-pip install pyaudio      # required for --mic support
-pip install pydub        # required for mp3/m4a/etc. file conversion
+pip install -r requirements.txt
+```
+
+Or install manually:
+
+```bash
+pip install SpeechRecognition pyaudio pydub
 ```
 
 > **Note:** `pip install ...` commands are run in your terminal, **not** inside a `.py` file. If you accidentally paste one into a script, Python will raise a `SyntaxError`.
@@ -38,8 +42,8 @@ pipwin install pyaudio
 Run the script with either `--file` or `--mic` (one is required).
 
 ```bash
-python stt.py --file recording.wav
-python stt.py --mic
+python main.py --file recording.wav
+python main.py --mic
 ```
 
 ### Options
@@ -56,22 +60,22 @@ python stt.py --mic
 
 Transcribe a WAV file:
 ```bash
-python stt.py --file recording.wav
+python main.py --file recording.wav
 ```
 
 Transcribe an MP3 file (requires `pydub` + `ffmpeg`):
 ```bash
-python stt.py --file interview.mp3
+python main.py --file interview.mp3
 ```
 
 Record from mic for up to 15 seconds and save the transcript:
 ```bash
-python stt.py --mic --duration 15 --output transcript.txt
+python main.py --mic --duration 15 --output transcript.txt
 ```
 
 Use the offline Sphinx engine instead of Google (requires `pip install pocketsphinx`):
 ```bash
-python stt.py --file recording.wav --engine sphinx
+python main.py --file recording.wav --engine sphinx
 ```
 
 ## Running from a different folder
@@ -79,14 +83,14 @@ python stt.py --file recording.wav --engine sphinx
 If the script isn't in your current directory, either `cd` into its folder first:
 
 ```powershell
-cd "C:\path\to\folder\containing\stt.py"
-python stt.py --mic
+cd "C:\path\to\folder\containing\stt"
+python main.py --mic
 ```
 
 or run it with the full path:
 
 ```powershell
-python "C:\path\to\folder\containing\stt.py" --mic
+python "C:\path\to\folder\containing\stt\main.py" --mic
 ```
 
 ## Troubleshooting

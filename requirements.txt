@@ -1,0 +1,6 @@
+SpeechRecognition>=3.10.0
+pyaudio>=0.2.14
+pydub>=0.25.1
+standard-aifc>=3.13.0; python_version >= "3.13"
+standard-chunk>=3.13.0; python_version >= "3.13"
+audioop-lts>=0.2.2; python_version >= "3.13"
